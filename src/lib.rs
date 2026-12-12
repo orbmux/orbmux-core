@@ -203,6 +203,9 @@ pub enum Control {
     Accept {
         result_id: Uuid,
     },
+    ArchiveThread {
+        archived: bool,
+    },
     RenameThread {
         name: String,
     },
@@ -370,6 +373,8 @@ struct TaskActivity {
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct State {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub archived: bool,
     pub thread: String,
     pub peer: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -558,6 +563,7 @@ impl State {
     pub fn new(thread: String, peer: Option<String>, context: ThreadContext) -> Self {
         Self {
             thread,
+            archived: false,
             peer,
             pair_grants: BTreeMap::new(),
             teammate_status: BTreeMap::new(),
@@ -679,6 +685,7 @@ impl State {
                 self.control(Control::Say { text })?;
                 self.draft = None;
             }
+            Control::ArchiveThread { archived } => self.archived = archived,
             Control::RenameThread { name } => {
                 check_text(&name)?;
                 self.context.thread_name = name;

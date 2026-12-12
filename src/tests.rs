@@ -681,3 +681,19 @@ mod lifecycle {
         assert_eq!(s.summary().status.label(), "Ready for review");
     }
 }
+
+#[test]
+fn archiving_round_trips_without_changing_the_conversation() {
+    let mut thread = state();
+    thread.draft = Some("Keep this draft".into());
+    let original = serde_json::to_value(&thread).unwrap();
+    assert!(original.get("archived").is_none());
+    let mut thread: State = serde_json::from_value(original.clone()).unwrap();
+    assert!(!thread.summary().archived);
+    for archived in [true, true, false, false] {
+        thread.control(Control::ArchiveThread { archived }).unwrap();
+        thread = serde_json::from_value(serde_json::to_value(&thread).unwrap()).unwrap();
+        assert_eq!(thread.summary().archived, archived);
+    }
+    assert_eq!(serde_json::to_value(thread).unwrap(), original);
+}
