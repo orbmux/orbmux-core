@@ -487,6 +487,24 @@ mod lifecycle {
     }
 
     #[test]
+    fn async_questions_remain_visible_without_blocking_peer_work_after_reload() {
+        let mut s = state();
+        let t = s.begin().id;
+        s.apply(
+            &t,
+            crate::lifecycle::ProviderEvent::AsyncQuestion {
+                id: crate::lifecycle::RequestId::Text("suite".into()),
+                text: "Which suite?".into(),
+                delta: "Which suite?".into(),
+            },
+        )
+        .unwrap();
+        let s = round_trip(&s);
+        assert_eq!(s.turns[0].task_state(), "TASK_STATE_WORKING");
+        assert_eq!(s.summary().pending_request.unwrap().text, "Which suite?");
+    }
+
+    #[test]
     fn requests_belong_to_the_original_turn_and_json_id_through_streaming() {
         let mut s = state();
         s.draft = Some("Later".into());
